@@ -14,9 +14,14 @@
 
     <main>
         <form id="createUserForm">
-            <input type="text" id="fullnameInput" placeholder="Full name" required>
-            <input type="email" id="usernameInput" placeholder="Email (username)" required>
-            <input type="password" id="passwordInput" placeholder="Password" required>
+            <input type="text" id="fullnameInput" name="fullname" placeholder="Full name" required>
+            <input type="email" id="usernameInput" name="username" placeholder="Email (username)" required>
+            <input type="password" id="passwordInput" name="password" placeholder="Password" required>
+            <input type="text" id="streetInput" name="street" placeholder="Street address" required>
+            <input type="text" id="cityInput" name="city" placeholder="City" required>
+            <input type="text" id="zipcodeInput" name="zipcode" placeholder="Zip code" required>
+            <input type="text" id="countryInput" name="country" placeholder="Country" required>
+            <input type="file" id="imgFileInput" name="img_file" accept="image/png, image/jpeg">
             <button type="submit">Register</button>
         </form>
         <p id="statusMessage"></p>
