@@ -48,17 +48,21 @@
             for (let value of data) {
                 const div = document.createElement("div");
                 const stockToDisplay = value.stock > 0 ? `På lager ${value.stock}` : `Ikke på Lager - Forventet utsendelse ${new Date(value.expected_shipped).toLocaleDateString("nb-NO")}`;
-                let discontText = value.discount > 0 ? `${value.discount}% rabatt` : ``;
+                const discontText = value.discount > 0 ? `${value.discount}% rabatt` : ``;
                 const discountedPrice = value.price * (1 - value.discount / 100);
-                const originalPriceText = 
+                const originalPriceText = value.discount > 0 ? `<p><s>${Number(value.price).toFixed(2)},- kr</s></p>` : ``;
+                const roundedRating = Math.round(value.rating * 10) / 10;
+                const ratingStars = "★".repeat(Math.floor(roundedRating)) + "☆".repeat(5 - Math.floor(roundedRating));
+                const ratingText = value.rating !== null ? `${ratingStars} (${roundedRating} / 5)` : `Ingen vurdering`;
                 div.innerHTML = `
                 <img src="https://sukkergris.onrender.com/images/GFTPOE21/large/${value.image}" alt="${value.chocoName}">
                   <h2>${value.chocoName}</h2>
+                  <p> Kundevurdering: ${ratingText}</p>
                   <p>Category | <strong>${value.category_name}</strong></p>
                   <h3>${value.shortDescr}</h3>
                   <p>${value.descr}</p>
                   <p>${discontText}</p>
-                  <p>${discountedPrice.toFixed(2)},- kr</p>
+                  <p>${originalPriceText} ${discountedPrice.toFixed(2)} kr</p>
                   <p>${stockToDisplay}</p><hr>           
                 `;
                 container.appendChild(div);

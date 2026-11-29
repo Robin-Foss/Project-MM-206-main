@@ -47,11 +47,13 @@
 
             for (let value of data) {
                 const div = document.createElement("div");
+                const discountedPrice = value.price * (1 - value.discount / 100);
+                const originalPriceText = value.discount > 0 ? `<p><s>${Number(value.price).toFixed(2)},- kr</s></p>` : ``;
                 div.innerHTML = `
                 <img src="https://sukkergris.onrender.com/images/GFTPOE21/small/${value.thumb}" alt="${value.chocoName}">
                   <h2>${value.chocoName}</h2>
                   <p>${value.descr}</p>
-                  <p>${value.price},- kr</p><hr>           
+                  <p>${originalPriceText} ${discountedPrice.toFixed(2)} kr</p><hr>           
                 `;
                 container.appendChild(div);
                      div.addEventListener('click', evt => {                   
