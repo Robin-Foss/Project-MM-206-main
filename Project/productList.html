@@ -21,10 +21,15 @@
 
         //get current category from localStorage
         const catId = localStorage.getItem("catId");
+        const searchWord= localStorage.getItem("searchWord");
 
         //url to products by category
-        const url = `https://sukkergris.onrender.com/webshop/chocolates?catID=${catId}&key=${groupkey}`;
-
+        let url = `https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`;
+        if (searchWord) {
+            url += `&search=${encodeURIComponent(searchWord)}`;
+        } else if (catId) {
+            url += `&catID=${catId}`;
+        }
         loadData();
 
         //----------------------------------------------------------------
@@ -44,6 +49,11 @@
             console.log(data);
 
             container.innerHTML = "";
+
+            if (data.length === 0) {
+                container.innerHTML = "<p>No products found.</p>";
+                return;
+            }
 
             for (let value of data) {
                 const div = document.createElement("div");
