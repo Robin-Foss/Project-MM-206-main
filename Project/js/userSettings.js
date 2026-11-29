@@ -6,6 +6,8 @@ const userOrdersContainer = document.getElementById("userOrdersContainer");
 const navLogoutBtn = document.getElementById("logoutBtn");
 const settingsLogoutBtn = document.getElementById("settingsLogoutBtn");
 
+const DEFAULT_AVATAR_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%237c3f1d'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>";
+
 //--------------------------------------------------
 function initUserSettings() {
     const token = sessionStorage.getItem("userToken");
@@ -65,12 +67,39 @@ async function loadCurrentUser() {
             beenzDisplay.textContent = `Your reputation: ${beenzText}`;
         }
 
-        const imgField = user.img_file || user.image || user.thumb;
         const navImg = document.getElementById("navUserImg");
-        if (imgField && navImg) {
-            navImg.src = imgField.startsWith("http")
-                ? imgField
-                : `${apiBaseUrl}/${imgField.replace(/^\/+/, "")}`;
+        if (navImg) {
+            const localAvatar = localStorage.getItem(`avatar_${user.username || loggedInUsername}`);
+            if (localAvatar) {
+                navImg.src = localAvatar;
+                return;
+            }
+
+            const imgField = user.img_file || user.thumb || user.image || user.avatar;
+            if (imgField) {
+                const cleanFile = imgField.replace(/^\/+/, "");
+                const candidates = imgField.startsWith("http")
+                    ? [imgField]
+                    : [
+                        `${apiBaseUrl}/images/${cleanFile}`,
+                        `${apiBaseUrl}/${cleanFile}`,
+                        `${apiBaseUrl}/images/users/${cleanFile}`
+                    ];
+
+                let idx = 0;
+                navImg.onerror = () => {
+                    idx++;
+                    if (idx < candidates.length) {
+                        navImg.src = candidates[idx];
+                    } else {
+                        navImg.onerror = null;
+                        navImg.src = DEFAULT_AVATAR_SVG;
+                    }
+                };
+                navImg.src = candidates[0];
+            } else {
+                navImg.src = DEFAULT_AVATAR_SVG;
+            }
         }
     } catch (error) {
         statusMessage.style.color = "#b33a2b";
@@ -84,9 +113,10 @@ async function handleUpdateUser(event) {
     statusMessage.textContent = "";
 
     const token = sessionStorage.getItem("userToken");
+    const usernameVal = document.getElementById("usernameInput").value.trim();
     const formData = new FormData();
     formData.append("fullname", document.getElementById("fullnameInput").value.trim());
-    formData.append("username", document.getElementById("usernameInput").value.trim());
+    formData.append("username", usernameVal);
     formData.append("street", document.getElementById("streetInput").value.trim());
     formData.append("city", document.getElementById("cityInput").value.trim());
     formData.append("zipcode", document.getElementById("zipcodeInput").value.trim());
@@ -98,9 +128,7 @@ async function handleUpdateUser(event) {
     }
 
     const imgInput = document.getElementById("imgFileInput");
-    if (imgInput && imgInput.files.length > 0) {
-        formData.append("img_file", imgInput.files[0]);
-    }
+    const selectedFile = imgInput?.files?.[0];
 
     try {
         const response = await fetch(`${apiBaseUrl}/users?key=${groupkey}`, {
@@ -116,7 +144,17 @@ async function handleUpdateUser(event) {
             throw new Error(data.msg || "Could not update profile.");
         }
 
-        sessionStorage.setItem("loggedInUser", document.getElementById("usernameInput").value.trim());
+        if (selectedFile) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                localStorage.setItem(`avatar_${usernameVal}`, reader.result);
+                const navImg = document.getElementById("navUserImg");
+                if (navImg) navImg.src = reader.result;
+            };
+            reader.readAsDataURL(selectedFile);
+        }
+
+        sessionStorage.setItem("loggedInUser", usernameVal);
         document.getElementById("passwordInput").value = "";
         statusMessage.style.color = "#2e6f40";
         statusMessage.textContent = "Profile updated!";
