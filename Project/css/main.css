@@ -174,3 +174,24 @@ main > p a:hover {
     border-radius: 6px;
     margin-bottom: 0.75rem;
 }
+/* Sentrert toppmeny med Home-knapp i midten */
+#mainNav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.9rem 1rem;
+    flex-wrap: wrap;
+}
+
+#mainNav a.home-btn {
+    background-color: #7c3f1d;
+    color: #ffffff;
+    padding: 0.45rem 1.1rem;
+    border-radius: 6px;
+}
+
+#mainNav a.home-btn:hover {
+    background-color: #5c2d13;
+    color: #ffffff;
+}
