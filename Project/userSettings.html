@@ -10,22 +10,34 @@
 </head>
 
 <body>
-    <header>
-        <h1>My Profile</h1>
-        <nav>
-            <a href="index.html">Categories</a>
-            <a href="productList.html">All Products</a>
-            <a href="cart.html">Cart</a>
-        </nav>
-    </header>
+    <nav id="mainNav">
+        <a href="productList.html" id="allProductsLink">All Products</a>
+        <a href="cart.html">Cart</a>
+        <a href="index.html" class="home-btn">Home</a>
+        <a href="userSettings.html" id="profileLink" class="profile-nav-link" title="User Settings">
+            <img id="navUserImg" src="https://sukkergris.onrender.com/images/default_user.png" alt="User profile">
+        </a>
+        <button type="button" id="logoutBtn">Log out</button>
+        <a href="Admin/adminLogin.html">Admin</a>
+    </nav><hr>
 
     <main>
+        <h1>My Profile</h1>
+        <p id="beenzDisplay"></p>
+
         <form id="updateUserForm">
             <h2>Update Account</h2>
-            <input type="text" id="fullnameInput" placeholder="New full name">
-            <input type="password" id="passwordInput" placeholder="New password">
+            <input type="text" id="fullnameInput" name="fullname" placeholder="Full name" required>
+            <input type="email" id="usernameInput" name="username" placeholder="Email (username)" required>
+            <input type="password" id="passwordInput" name="password" placeholder="New password (leave blank to keep current)">
+            <input type="text" id="streetInput" name="street" placeholder="Street address" required>
+            <input type="text" id="cityInput" name="city" placeholder="City" required>
+            <input type="text" id="zipcodeInput" name="zipcode" placeholder="Zip code" required>
+            <input type="text" id="countryInput" name="country" placeholder="Country" required>
+            <input type="file" id="imgFileInput" name="img_file" accept="image/png, image/jpeg">
             <button type="submit">Save Changes</button>
-            <button type="button" id="deleteAccountBtn">Delete My Account</button>
+            <button type="button" id="settingsLogoutBtn">Log out</button>
+            <button type="button" id="deleteAccountBtn" style="background-color: #b33a2b;">Delete My Account</button>
         </form>
         <p id="statusMessage"></p>
 
