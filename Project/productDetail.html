@@ -63,9 +63,23 @@
                   <p>${value.descr}</p>
                   <p>${discontText}</p>
                   <p>${originalPriceText} ${discountedPrice.toFixed(2)} kr</p>
-                  <p>${stockToDisplay}</p><hr>           
+                  <p>${stockToDisplay}</p>
+                  <button type="button" class="addToCartBtn">Legg i handlekurv</button> 
+                <hr>     
                 `;
                 container.appendChild(div);
+                const addToCartBtn = div.querySelector('.addToCartBtn');
+                addToCartBtn.addEventListener('click', () => {
+                    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+                    const existingItem = cart.find((item) => item.id === value.id);
+                    if (existingItem) {
+                        existingItem.quantity += 1;
+                    } else {
+                        cart.push({ id: value.id, quantity: 1 });
+                    }
+                    localStorage.setItem('cart', JSON.stringify(cart));
+                    console.log(cart);
+                });
             }
         }
 
