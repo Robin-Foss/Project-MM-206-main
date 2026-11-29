@@ -22,12 +22,25 @@
     <a href="Admin/adminLogin.html">Admin</a>
 </nav><hr>
     <h1>Category list</h1>
+    <form id="searchForm">
+        <input type="search" id="searchInput" placeholder="Search Products...">
+        <button type="submit">Search</button></form>
     <hr>
     <div id="container"></div>
 
     <script>
 
         let container = document.getElementById('container');
+
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        searchForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            localStorage.setItem("searchWord", searchInput.value.trim());
+            localStorage.removeItem("catId");
+            location.href = "productList.html";
+
+        });
 
         //url to categories
         const url = `https://sukkergris.onrender.com/webshop/categories?key=${groupkey}`;
@@ -45,6 +58,7 @@ function updateAuthLinks() {
 
     document.getElementById("allProductsLink").addEventListener("click", () => {
         localStorage.removeItem("catId");
+        localStorage.removeItem("searchWord");
     });
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
@@ -82,6 +96,7 @@ function updateAuthLinks() {
                 div.addEventListener('click', evt => {                   
                     
                     localStorage.setItem("catId", value.id); //save the category id in local storage
+                    localStorage.removeItem("searchWord");
                     location.href = "productList.html"; //go to the product list
                     
                 });
