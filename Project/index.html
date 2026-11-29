@@ -5,12 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <link rel="stylesheet" href="css/main.css">
     <script src="utils.js"></script>
 </head>
 
 <body>
 
-    <a href="productCreate.html">Create Product</a><hr>
+    <nav>
+    <a href="index.html">Categories</a> |
+    <a href="productList.html" id="allProductsLink">All Products</a> |
+    <a href="cart.html">Cart</a> |
+    <a href="login.html" id="loginLink">Log in</a> |
+    <a href="createUser.html" id="registerLink">Register</a> |
+    <a href="userSettings.html" id="profileLink" hidden>My Profile</a> |
+    <button type="button" id="logoutBtn" hidden>Log out</button> |
+    <a href="Admin/adminLogin.html">Admin</a>
+</nav><hr>
     <h1>Category list</h1>
     <hr>
     <div id="container"></div>
@@ -23,6 +33,26 @@
         const url = `https://sukkergris.onrender.com/webshop/categories?key=${groupkey}`;
 
         loadData();
+
+        updateAuthLinks();
+
+function updateAuthLinks() {
+    const isLoggedIn = Boolean(sessionStorage.getItem("userToken"));
+    document.getElementById("loginLink").hidden = isLoggedIn;
+    document.getElementById("registerLink").hidden = isLoggedIn;
+    document.getElementById("profileLink").hidden = !isLoggedIn;
+    document.getElementById("logoutBtn").hidden = !isLoggedIn;
+
+    document.getElementById("allProductsLink").addEventListener("click", () => {
+        localStorage.removeItem("catId");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+        sessionStorage.removeItem("userToken");
+        sessionStorage.removeItem("loggedInUser");
+        updateAuthLinks();
+    });
+}
 
         //----------------------------------------------------------------
         async function loadData() {
