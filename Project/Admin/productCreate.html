@@ -4,58 +4,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <script src="utils.js"></script>
+    <title>Sukkergris - Create Product</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <script src="../utils.js"></script>
 </head>
 
 <body>
 
-    <h1>Create Product</h1>
-    <hr>
-    <form id="theForm">
-        <input name="name" placeholder="Product name"><br>
-        <input name="description" placeholder="description"><br>
-        <input name="category_id" placeholder="Category ID (1-7)"><br>
-        <input name="details" placeholder="Details"><br>
-        <input name="price" placeholder="Price"><br>
-        <input name="thumb" type="file"><br>
-        <hr>
+    <header>
+        <h1>Create Product</h1>
+        <nav>
+            <a href="adminProducts.html">Back to Admin Products</a>
+            <a href="../index.html">Webshop</a>
+        </nav>
+    </header>
 
-        <input type="submit" value="Add dummy product">
-    </form>
+    <main>
+        <form id="theForm">
+            <input name="chocoName" placeholder="Product name" required>
+            <input name="descr" placeholder="Description" required>
+            <select name="catID" id="categorySelect" required>
+                <option value="">Loading categories...</option>
+            </select>
+            <input name="price" type="number" placeholder="Price" required>
+            <input name="stock" type="number" placeholder="Stock" required>
+            <input name="img_file" type="file" accept="image/*" required>
+            <label>
+                <input type="checkbox" name="membersOnly" value="1"> Members only
+            </label>
+
+            <button type="submit">Add Product</button>
+        </form>
+        <p id="statusMessage"></p>
+    </main>
 
     <script>
+        const theForm = document.getElementById('theForm');
+        const categorySelect = document.getElementById('categorySelect');
+        const statusMessage = document.getElementById('statusMessage');
 
-        let theForm = document.getElementById('theForm');
+        const url = `https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`;
+        const categoriesUrl = `https://sukkergris.onrender.com/webshop/categories?key=${groupkey}`;
 
-        //url to products
-        const url = `https://sukkergris.onrender.com/webshop/testdummy/products?key=${groupkey}`;
+        loadCategories();
+
+        //---------------------------------------------------------
+        async function loadCategories() {
+            try {
+                const categories = await sendRequest(categoriesUrl);
+                categorySelect.innerHTML = '<option value="">-- Choose category --</option>';
+                for (const cat of categories) {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = `${cat.id} - ${cat.category_name}`;
+                    categorySelect.appendChild(option);
+                }
+            } catch (error) {
+                errorHandler(error);
+            }
+        }
 
         //---------------------------------------------------------
         theForm.addEventListener('submit', async function (evt) {
-
             evt.preventDefault();
+            statusMessage.textContent = "";
+
+            const adminToken = sessionStorage.getItem("adminToken");
+            if (!adminToken || adminToken === "undefined") {
+                statusMessage.textContent = "You must be logged in as admin first.";
+                return;
+            }
+
             const productForm = new FormData(theForm);
 
             const cfg = {
                 method: "POST",
-                body: productForm  //NB! product as formdata
-            }
+                headers: {
+                    "authorization": adminToken
+                },
+                body: productForm
+            };
 
             try {
-                const dataFromServer = await sendRequest(url, cfg); //using sendRequest in utils.js
+                const dataFromServer = await sendRequest(url, cfg);
                 console.log(dataFromServer);
+                statusMessage.textContent = "Product created!";
+                theForm.reset();
             } catch (error) {
-                errorHandler(error); //using errorHandler in utils.js                
+                statusMessage.textContent = "Error creating product. Check console (F12).";
+                errorHandler(error);
             }
-
         });
-
-
-
-
-
-
     </script>
 
 </body>
