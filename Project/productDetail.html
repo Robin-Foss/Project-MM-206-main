@@ -50,6 +50,7 @@
                 const stockToDisplay = value.stock > 0 ? `På lager ${value.stock}` : `Ikke på Lager - Forventet utsendelse ${new Date(value.expected_shipped).toLocaleDateString("nb-NO")}`;
                 let discontText = value.discount > 0 ? `${value.discount}% rabatt` : ``;
                 const discountedPrice = value.price * (1 - value.discount / 100);
+                const originalPriceText = 
                 div.innerHTML = `
                 <img src="https://sukkergris.onrender.com/images/GFTPOE21/large/${value.image}" alt="${value.chocoName}">
                   <h2>${value.chocoName}</h2>
