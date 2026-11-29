@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sukkergris - My Profile</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="utils.js"></script>
+</head>
+
+<body>
+    <header>
+        <h1>My Profile</h1>
+        <nav>
+            <a href="index.html">Categories</a>
+            <a href="productList.html">All Products</a>
+            <a href="cart.html">Cart</a>
+        </nav>
+    </header>
+
+    <main>
+        <form id="updateUserForm">
+            <h2>Update Account</h2>
+            <input type="text" id="fullnameInput" placeholder="New full name">
+            <input type="password" id="passwordInput" placeholder="New password">
+            <button type="submit">Save Changes</button>
+            <button type="button" id="deleteAccountBtn">Delete My Account</button>
+        </form>
+        <p id="statusMessage"></p>
+
+        <section>
+            <h2>My Orders</h2>
+            <div id="userOrdersContainer"></div>
+        </section>
+    </main>
+
+    <script src="js/userSettings.js"></script>
+</body>
+
+</html>
