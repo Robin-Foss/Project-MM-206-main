@@ -4,6 +4,10 @@ console.log("Cart from localStorage:", cart);
 
 function renderCart(products) {
     cartContainer.textContent = "";
+    if (cart.length === 0) {
+        cartContainer.textContent = "Handlekurven er tom.";
+        return;
+    }
     let cartTotal = 0;
 
     for (let i = 0; i < cart.length; i++) {
@@ -18,9 +22,36 @@ function renderCart(products) {
         const totalPrice = unitPrice * product.quantity;
         cartTotal += totalPrice;
         const productParagraph = document.createElement("p");
+
         productParagraph.textContent = `${productDetails.chocoName} - ${product.quantity} stk ${unitPrice.toFixed(2)} kr/stk - ${totalPrice.toFixed(2)} kr`;
         cartContainer.appendChild(productParagraph);
+        
+        const quantityInput = document.createElement("input");
+        quantityInput.type = "number";
+        quantityInput.min = "1";
+        quantityInput.step = "1";
+        quantityInput.value = product.quantity;
+
+        cartContainer.appendChild(quantityInput);
+        quantityInput.addEventListener("change", (event) => {
+        const newQuantity = Number(quantityInput.value);
+            if (!Number.isInteger(newQuantity) || newQuantity < 1) {
+                quantityInput.value = product.quantity;
+                return;
+            }
+            
+            product.quantity = newQuantity;
+            localStorage.setItem("cart", JSON.stringify(cart));
+            console.log("Quantity changed for product:", productDetails.chocoName, "New quantity:", event.target.value);
+            renderCart(products);
+        });
+
         const deleteButton = document.createElement("button");
+        deleteButton.addEventListener("click", () => {
+            cart.splice(i, 1);
+            localStorage.setItem("cart", JSON.stringify(cart));
+            renderCart(products);
+        });
         deleteButton.type = "button";
         deleteButton.textContent = "Fjern";
         cartContainer.appendChild(deleteButton);
@@ -28,7 +59,24 @@ function renderCart(products) {
     const totalParagraph = document.createElement("p");
     totalParagraph.textContent = `Total: ${cartTotal.toFixed(2)} kr`;
     cartContainer.appendChild(totalParagraph);
+
+    const emptyCartButton = document.createElement("button");
+    emptyCartButton.addEventListener("click", () => {
+        cart.length = 0;
+        localStorage.setItem("cart", JSON.stringify(cart));
+        renderCart(products);
+    });
+    emptyCartButton.type = "button";
+    emptyCartButton.textContent = "Tøm handlekurv";
+    cartContainer.appendChild(emptyCartButton);
+
+    const checkoutlink = document.createElement("a");
+    checkoutlink.href = "checkout.html";
+    checkoutlink.textContent = "Gå til kassen";
+    cartContainer.appendChild(checkoutlink);
 }
+
+//--------------------------------------------------------------
 
 async function loadCartData() {
     try {
