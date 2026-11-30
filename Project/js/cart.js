@@ -23,8 +23,13 @@ function renderCart(products) {
         cartTotal += totalPrice;
         const productParagraph = document.createElement("p");
 
-        productParagraph.textContent = `${productDetails.chocoName} - ${product.quantity} stk ${unitPrice.toFixed(2)} kr/stk - ${totalPrice.toFixed(2)} kr`;
+        productParagraph.textContent = `Produktnummer:${product.id} ${productDetails.chocoName} - ${product.quantity} stk ${unitPrice.toFixed(2)} kr/stk - ${totalPrice.toFixed(2)} kr`;
         cartContainer.appendChild(productParagraph);
+        if (productDetails.stock <= 0) {
+            const expectedDeliveryParagraph = document.createElement("p");
+            expectedDeliveryParagraph.textContent = (`Ikke på Lager - forventet utsendelse: ${new Date(productDetails.expected_shipped).toLocaleDateString("nb-NO")}`)
+            cartContainer.appendChild(expectedDeliveryParagraph);
+        }
         
         const quantityInput = document.createElement("input");
         quantityInput.type = "number";
@@ -80,7 +85,14 @@ function renderCart(products) {
 
 async function loadCartData() {
     try {
-        const products =  await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`);
+        const token = sessionStorage.getItem("userToken");
+        const configuration = {
+            headers: {}
+        };
+        if (token) {
+            configuration.headers.authorization = token;
+        }
+        const products =  await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`, configuration);
         console.log("Products from API:", products);
         renderCart(products);
     }

@@ -36,7 +36,15 @@
         async function loadData() {
 
             try {
-                const dataFromServer = await sendRequest(url); //using sendRequest in utils.js
+                const token = sessionStorage.getItem("userToken");
+                const configuration = {
+                    headers: {}
+                };
+                if (token) {
+                    configuration.headers.authorization = token;
+                }
+
+                const dataFromServer = await sendRequest(url, configuration); //using sendRequest in utils.js
                 refresh(dataFromServer)
             } catch (error) {
                 errorHandler(error); //using errorHandler in utils.js                

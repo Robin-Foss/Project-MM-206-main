@@ -19,7 +19,7 @@ else {
     confirmationContainer.appendChild(customerNameParagraph);
 
     const customerAddressParagraph = document.createElement("p");
-    customerAddressParagraph.textContent = `Adresse: ${order.street}, ${order.zipcode} ${order.city}`;
+    customerAddressParagraph.textContent = `Adresse: ${order.street}, ${order.zipcode} ${order.city}, ${order.country}`;
     confirmationContainer.appendChild(customerAddressParagraph);
     
     const customerEmailParagraph = document.createElement("p");
@@ -42,8 +42,13 @@ else {
                 const unitPrice = Number(product.unitPrice);
                 const totalPrice = unitPrice * product.quantity;
                 cartTotal += totalPrice;
-                productParagraph.textContent = `${product.chocoName} - ${product.quantity} stk - ${unitPrice.toFixed(2)} kr/stk - totalt: ${totalPrice.toFixed(2)} kr`;
+                productParagraph.textContent = `Produktnummer: ${product.id} - ${product.chocoName} - ${product.quantity} stk - ${unitPrice.toFixed(2)} kr/stk - totalt: ${totalPrice.toFixed(2)} kr`;
                 confirmationContainer.appendChild(productParagraph);
+                if (product.stock <= 0) {
+                    const expectedDelivery = document.createElement("p");
+                    expectedDelivery.textContent = (`Forventet utsendelse: ${new Date(product.expectedShipped).toLocaleString("nb-NO")}`);
+                    confirmationContainer.appendChild(expectedDelivery);
+                }
             }
             const shippingParagraph = document.createElement("p");
             shippingParagraph.textContent = `Fraktmetode: ${orderContent.shippingType} - ${orderContent.shippingPrice} kr`;

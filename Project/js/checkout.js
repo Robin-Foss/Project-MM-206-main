@@ -29,7 +29,14 @@ loadShippingMethods();
 
 async function loadCartTotal() {
     try {
-        products = await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`);
+                const token = sessionStorage.getItem("userToken");
+        const configuration = {
+            headers: {}
+        };
+        if (token) {
+            configuration.headers.authorization = token;
+        }
+        products = await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`, configuration);
         console.log("Products from API:", products);
         cartTotal = 0;
         for (let i = 0; i < cart.length; i++) {
@@ -90,7 +97,9 @@ checkoutForm.addEventListener("submit", async (event) => {
             chocoName: productDetails.chocoName,
             id: item.id,
             quantity: item.quantity,
-            unitPrice: unitPrice
+            unitPrice: unitPrice,
+            stock: productDetails.stock,
+            expectedShipped: productDetails.expected_shipped
         });
     }
     const selectedShippingOption = shippingSelect.selectedOptions[0]
@@ -124,3 +133,35 @@ checkoutForm.addEventListener("submit", async (event) => {
         submitButton.disabled = false;
     }
 });
+
+//--------------------------------------------------------------
+
+async function loadCustomerInfo() {
+    const userToken = sessionStorage.getItem("userToken");
+    if (!userToken){
+        return;
+    };
+    try {
+        const configuration = {
+            headers: {authorization: userToken}
+        }
+        const users = await sendRequest(`${apiBaseUrl}/users?key=${groupkey}`, configuration)
+        console.log(users);
+        const username = sessionStorage.getItem("loggedInUser");
+        const currentUser = users.find(user => user.username === username);
+        console.log("Current user:", currentUser);
+        if (!currentUser){
+            return;
+        }
+        document.getElementById("customerName").value = currentUser.full_name;
+        document.getElementById("email").value = currentUser.username;
+        document.getElementById("address").value = currentUser.street;
+        document.getElementById("city").value = currentUser.city;
+        document.getElementById("zip").value = currentUser.zipcode;
+        document.getElementById("country").value = currentUser.country;
+        
+    } catch (error) {
+        orderTotal.textContent = error.message;
+    }
+}
+loadCustomerInfo();

@@ -80,7 +80,14 @@
         //----------------------------------------------------------------
         async function loadData() {
             try {
-                const dataFromServer = await sendRequest(url);
+                const token = sessionStorage.getItem("userToken");
+                const configuration = {
+                    headers: {}
+                };
+                if (token) {
+                    configuration.headers.authorization = token;
+                }
+                const dataFromServer = await sendRequest(url, configuration);
                 refresh(dataFromServer);
             } catch (error) {
                 errorHandler(error);
