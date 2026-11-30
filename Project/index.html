@@ -35,6 +35,8 @@
     <hr>
     <section id="messageBoardSection">
         <h2>Community Recipes & Q&A</h2>
+        <button type="button" id="enableNotificationsBtn">Slå på varsler</button>
+        <p id="notificationStatus"></p>
         <form id="messageForm">
             <input type="text" id="titleInput" placeholder="Title (e.g., Homemade Dark Truffle Recipe)" required>
             <textarea id="messageInput" rows="4" placeholder="Write your recipe, question, or answer here..." required></textarea>
@@ -45,6 +47,28 @@
     </section>
 
     <script>
+        const enableNotificationsBtn = document.getElementById("enableNotificationsBtn");
+        const notificationStatus = document.getElementById("notificationStatus");
+        let notificationsEnabled = false;
+
+        async function enableNotifications() {
+            if (!("Notification" in window) ) {
+                notificationStatus.textContent = "Nettleseren støtter ikke varsler";
+                return;
+            }
+            const permission = await Notification.requestPermission()
+            if (permission === "granted") {
+                notificationStatus.textContent = "Varsler er tillatt."
+                notificationsEnabled = true;
+                new Notification("Sukkergris", { body: "Varsler er nå aktivert!" })
+            } else if (permission === "denied") {
+                notificationStatus.textContent = "Varsler er blokkert i nettleseren."
+            } else {
+                notificationStatus.textContent = "Du har ikke tillatt varsler ennå."
+            }
+        }
+        enableNotificationsBtn.addEventListener("click", enableNotifications);
+
         const container = document.getElementById('container');
         const searchForm = document.getElementById('searchForm');
         const searchInput = document.getElementById('searchInput');
@@ -159,6 +183,9 @@
 
         initMessageBoard();
 
+        let messagesLoaded = false
+        const seenMessageIds = new Set()
+
         function initMessageBoard() {
             const userToken = sessionStorage.getItem("userToken");
             const adminToken = sessionStorage.getItem("adminToken");
@@ -167,6 +194,7 @@
             }
             messageForm.addEventListener("submit", handlePublishMessage);
             loadMessagesAndRatings();
+            setInterval(loadMessagesAndRatings, 15000);
         }
 
         async function loadMessagesAndRatings() {
@@ -208,11 +236,36 @@
                     }
                 }
 
+                checkNewMessages(messages, userMap);
                 renderMessages(messages, userMap);
             } catch (error) {
                 messagesContainer.innerHTML = "<p>Could not load messages.</p>";
                 errorHandler(error);
             }
+        }
+
+        function checkNewMessages(messages, userMap) {
+            if (!Array.isArray(messages)) {
+                return;
+            }
+            for (const item of messages) {
+                if (messagesLoaded && !seenMessageIds.has(item.id)) {
+                    notifyNewMessage(item);
+                }
+                seenMessageIds.add(item.id);
+            }
+            messagesLoaded = true;
+        }
+
+        function notifyNewMessage(item) {
+            if (!notificationsEnabled) {
+                return;
+            }
+            if (!("Notification" in window) || Notification.permission !== "granted") {
+                return;
+            }
+            new Notification("Nytt Foruminnlegg", {body: item.heading || item.title || "Et nytt innlegg er publisert"})
+
         }
 
         function renderMessages(messages, userMap) {
