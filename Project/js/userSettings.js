@@ -3,6 +3,7 @@ const deleteAccountBtn = document.getElementById("deleteAccountBtn");
 const statusMessage = document.getElementById("statusMessage");
 const beenzDisplay = document.getElementById("beenzDisplay");
 const userOrdersContainer = document.getElementById("userOrdersContainer");
+const userCommentsContainer = document.getElementById("userCommentsContainer");
 const navLogoutBtn = document.getElementById("logoutBtn");
 const settingsLogoutBtn = document.getElementById("settingsLogoutBtn");
 
@@ -28,6 +29,7 @@ function initUserSettings() {
 
     loadCurrentUser();
     loadUserOrders();
+    loadUserComments();
 }
 
 //--------------------------------------------------
@@ -221,6 +223,114 @@ async function loadUserOrders() {
         }
     } catch (error) {
         userOrdersContainer.innerHTML = "<p>Could not load order history.</p>";
+    }
+}
+
+//--------------------------------------------------
+async function loadUserComments() {
+    if (!userCommentsContainer) return;
+
+    const token = sessionStorage.getItem("userToken");
+    const loggedInUsername = sessionStorage.getItem("loggedInUser");
+
+    try {
+        const [commentsRes, productsRes] = await Promise.all([
+            fetch(`${apiBaseUrl}/webshop/comments?key=${groupkey}`, {
+                headers: {
+                    "authorization": token
+                }
+            }),
+            fetch(`${apiBaseUrl}/webshop/chocolates?key=${groupkey}`)
+        ]);
+
+        const comments = await commentsRes.json();
+        const products = productsRes.ok ? await productsRes.json() : [];
+
+        if (!commentsRes.ok || !Array.isArray(comments)) {
+            userCommentsContainer.innerHTML = "<p>Could not load your comments.</p>";
+            return;
+        }
+
+        const productMap = {};
+        if (Array.isArray(products)) {
+            for (const p of products) {
+                productMap[p.id] = p.chocoName || p.name || `Product #${p.id}`;
+            }
+        }
+
+        const myComments = comments.filter(c =>
+            (c.username && loggedInUsername && c.username === loggedInUsername) ||
+            c.is_own === true
+        );
+
+        if (myComments.length === 0) {
+            userCommentsContainer.innerHTML = "<p>You have not posted any comments yet.</p>";
+            return;
+        }
+
+        userCommentsContainer.innerHTML = "";
+        for (const item of myComments) {
+            const prodId = item.product_id ?? item.chocolate_id;
+            const prodName = productMap[prodId] || `Product #${prodId ?? "?"}`;
+            const score = Number(item.rating);
+            const stars = (!Number.isNaN(score) && score >= 1 && score <= 5)
+                ? "★".repeat(score) + "☆".repeat(5 - score) + ` (${score}/5)`
+                : "No rating";
+            const text = item.comment_text || item.comment || "";
+            const dateText = item.created_at || item.date || "";
+
+            const card = document.createElement("div");
+            card.style.backgroundColor = "#ffffff";
+            card.style.padding = "1rem";
+            card.style.marginBottom = "0.85rem";
+            card.style.borderRadius = "8px";
+            card.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.08)";
+
+            const title = document.createElement("p");
+            title.innerHTML = `<strong>${prodName}</strong> • ${stars} ${dateText ? `<small>(${dateText})</small>` : ""}`;
+
+            const body = document.createElement("p");
+            body.style.margin = "0.5rem 0";
+            body.style.whiteSpace = "pre-line";
+            body.textContent = text;
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.textContent = "Delete Comment";
+            delBtn.style.backgroundColor = "#b33a2b";
+            delBtn.style.padding = "0.35rem 0.75rem";
+            delBtn.addEventListener("click", () => handleDeleteOwnComment(item.id));
+
+            card.append(title, body, delBtn);
+            userCommentsContainer.appendChild(card);
+        }
+    } catch (error) {
+        userCommentsContainer.innerHTML = "<p>Could not load your comments.</p>";
+        errorHandler(error);
+    }
+}
+
+//--------------------------------------------------
+async function handleDeleteOwnComment(commentId) {
+    if (!confirm("Are you sure you want to delete this comment?")) return;
+
+    try {
+        const response = await fetch(`${apiBaseUrl}/webshop/comments?key=${groupkey}&comment_id=${commentId}`, {
+            method: "DELETE",
+            headers: {
+                "authorization": sessionStorage.getItem("userToken")
+            }
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.msg || "Could not delete comment.");
+        }
+
+        loadUserComments();
+    } catch (error) {
+        statusMessage.style.color = "#b33a2b";
+        statusMessage.textContent = error.message;
     }
 }
 

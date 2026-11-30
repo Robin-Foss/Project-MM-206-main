@@ -1,4 +1,3 @@
-
 const loginSection = document.getElementById("loginSection");
 const adminMenuSection = document.getElementById("adminMenuSection");
 const adminLoginForm = document.getElementById("adminLoginForm");
@@ -7,6 +6,7 @@ const productsBtn = document.getElementById("productsBtn");
 const ordersBtn = document.getElementById("ordersBtn");
 const usersBtn = document.getElementById("usersBtn");
 const reviewsBtn = document.getElementById("reviewsBtn");
+const statsBtn = document.getElementById("statsBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 
 //--------------------------------------------------
@@ -30,6 +30,9 @@ function setupEventListeners() {
     }
     if (reviewsBtn) {
         reviewsBtn.addEventListener("click", () => navigateTo("adminReviews.html"));
+    }
+    if (statsBtn) {
+        statsBtn.addEventListener("click", () => navigateTo("productStats.html"));
     }
     logoutBtn.addEventListener("click", handleLogout);
 }
