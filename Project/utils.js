@@ -109,8 +109,7 @@ async function initSharedNavbar() {
                     const candidates = imgField.startsWith("http")
                         ? [imgField]
                         : [
-                            `${apiBaseUrl}/images/${cleanFile}`,
-                            `${apiBaseUrl}/${cleanFile}`
+                            `${apiBaseUrl}/images/${groupkey}/users/${cleanFile}`
                         ];
 
                     let idx = 0;

@@ -50,12 +50,12 @@ async function loadCurrentUser() {
         }
 
         const user = Array.isArray(data)
-            ? data.find(u => u.username === loggedInUsername) || data[0]
+            ? data.find(u => u.username === loggedInUsername)
             : data;
 
         if (!user) return;
 
-        document.getElementById("fullnameInput").value = user.fullname || "";
+        document.getElementById("fullnameInput").value = user.full_name || "";
         document.getElementById("usernameInput").value = user.username || "";
         document.getElementById("streetInput").value = user.street || "";
         document.getElementById("cityInput").value = user.city || "";
@@ -83,9 +83,7 @@ async function loadCurrentUser() {
                 const candidates = imgField.startsWith("http")
                     ? [imgField]
                     : [
-                        `${apiBaseUrl}/images/${cleanFile}`,
-                        `${apiBaseUrl}/${cleanFile}`,
-                        `${apiBaseUrl}/images/users/${cleanFile}`
+                        `${apiBaseUrl}/images/${groupkey}/users/${cleanFile}`
                     ];
 
                 let idx = 0;
@@ -131,6 +129,9 @@ async function handleUpdateUser(event) {
 
     const imgInput = document.getElementById("imgFileInput");
     const selectedFile = imgInput?.files?.[0];
+    if (selectedFile) {
+        formData.append("img_file", selectedFile);
+    }
 
     try {
         const response = await fetch(`${apiBaseUrl}/users?key=${groupkey}`, {
