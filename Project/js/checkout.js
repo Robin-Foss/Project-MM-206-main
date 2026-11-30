@@ -163,16 +163,14 @@ async function loadCustomerInfo() {
     const userToken = sessionStorage.getItem("userToken");
     if (!userToken){
         return;
-    };
+    }
     try {
         const configuration = {
             headers: {authorization: userToken}
         }
         const users = await sendRequest(`${apiBaseUrl}/users?key=${groupkey}`, configuration)
-        console.log(users);
         const username = sessionStorage.getItem("loggedInUser");
         const currentUser = users.find(user => user.username === username);
-        console.log("Current user:", currentUser);
         if (!currentUser){
             return;
         }
@@ -188,6 +186,7 @@ async function loadCustomerInfo() {
     }
 }
 loadCustomerInfo();
+//--------------------------------------------------------------
 async function updateProductSalesExtraInfo(orderedItems, token) {
     try {
         for (const item of orderedItems) {

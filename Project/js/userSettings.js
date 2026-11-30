@@ -68,45 +68,50 @@ async function loadCurrentUser() {
                 : "Unrated";
             beenzDisplay.textContent = `Your reputation: ${beenzText}`;
         }
-
-        const navImg = document.getElementById("navUserImg");
+        updateProfileImage(user, loggedInUsername);
+        
+    } catch (error) {
+        statusMessage.style.color = "#b33a2b";
+        statusMessage.textContent = error.message;
+    }
+}
+//--------------------------------------------------
+function setServerProfileImage(navImg, user) {
+    const imgField = user.img_file || user.thumb || user.image || user.avatar;
+        if (imgField) {
+            const cleanFile = imgField.replace(/^\/+/, "");
+            const candidates = imgField.startsWith("http")
+                ? [imgField]
+                : [
+                    `${apiBaseUrl}/images/${groupkey}/users/${cleanFile}`
+                ];
+            let idx = 0;
+            navImg.onerror = () => {
+                idx++;
+                if (idx < candidates.length) {
+                    navImg.src = candidates[idx];
+                } else {
+                    navImg.onerror = null;
+                    navImg.src = DEFAULT_AVATAR_SVG;
+                }
+            };
+            navImg.src = candidates[0];
+        } else {
+            navImg.src = DEFAULT_AVATAR_SVG;
+        }
+}
+//--------------------------------------------------
+function updateProfileImage(user, loggedInUsername) {
+    const navImg = document.getElementById("navUserImg");
         if (navImg) {
             const localAvatar = localStorage.getItem(`avatar_${user.username || loggedInUsername}`);
             if (localAvatar) {
                 navImg.src = localAvatar;
                 return;
             }
-
-            const imgField = user.img_file || user.thumb || user.image || user.avatar;
-            if (imgField) {
-                const cleanFile = imgField.replace(/^\/+/, "");
-                const candidates = imgField.startsWith("http")
-                    ? [imgField]
-                    : [
-                        `${apiBaseUrl}/images/${groupkey}/users/${cleanFile}`
-                    ];
-
-                let idx = 0;
-                navImg.onerror = () => {
-                    idx++;
-                    if (idx < candidates.length) {
-                        navImg.src = candidates[idx];
-                    } else {
-                        navImg.onerror = null;
-                        navImg.src = DEFAULT_AVATAR_SVG;
-                    }
-                };
-                navImg.src = candidates[0];
-            } else {
-                navImg.src = DEFAULT_AVATAR_SVG;
-            }
+            setServerProfileImage(navImg, user);
         }
-    } catch (error) {
-        statusMessage.style.color = "#b33a2b";
-        statusMessage.textContent = error.message;
-    }
 }
-
 //--------------------------------------------------
 async function handleUpdateUser(event) {
     event.preventDefault();
@@ -114,25 +119,11 @@ async function handleUpdateUser(event) {
 
     const token = sessionStorage.getItem("userToken");
     const usernameVal = document.getElementById("usernameInput").value.trim();
-    const formData = new FormData();
-    formData.append("fullname", document.getElementById("fullnameInput").value.trim());
-    formData.append("username", usernameVal);
-    formData.append("street", document.getElementById("streetInput").value.trim());
-    formData.append("city", document.getElementById("cityInput").value.trim());
-    formData.append("zipcode", document.getElementById("zipcodeInput").value.trim());
-    formData.append("country", document.getElementById("countryInput").value.trim());
-
-    const password = document.getElementById("passwordInput").value.trim();
-    if (password) {
-        formData.append("password", password);
-    }
+    
 
     const imgInput = document.getElementById("imgFileInput");
     const selectedFile = imgInput?.files?.[0];
-    if (selectedFile) {
-        formData.append("img_file", selectedFile);
-    }
-
+    const formData = buildUserFormData(usernameVal, selectedFile)
     try {
         const response = await fetch(`${apiBaseUrl}/users?key=${groupkey}`, {
             method: "PUT",
@@ -147,15 +138,7 @@ async function handleUpdateUser(event) {
             throw new Error(data.msg || "Could not update profile.");
         }
 
-        if (selectedFile) {
-            const reader = new FileReader();
-            reader.onload = () => {
-                localStorage.setItem(`avatar_${usernameVal}`, reader.result);
-                const navImg = document.getElementById("navUserImg");
-                if (navImg) navImg.src = reader.result;
-            };
-            reader.readAsDataURL(selectedFile);
-        }
+        saveLocalProfileImage(selectedFile, usernameVal);
 
         sessionStorage.setItem("loggedInUser", usernameVal);
         document.getElementById("passwordInput").value = "";
@@ -167,7 +150,37 @@ async function handleUpdateUser(event) {
         statusMessage.textContent = error.message;
     }
 }
+//--------------------------------------------------
+function saveLocalProfileImage(selectedFile, usernameVal) {
+    if (selectedFile) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                localStorage.setItem(`avatar_${usernameVal}`, reader.result);
+                const navImg = document.getElementById("navUserImg");
+                if (navImg) navImg.src = reader.result;
+            };
+            reader.readAsDataURL(selectedFile);
+        }
+}
+//--------------------------------------------------
+function buildUserFormData(usernameVal, selectedFile) {
+    const formData = new FormData();
+    formData.append("fullname", document.getElementById("fullnameInput").value.trim());
+    formData.append("username", usernameVal);
+    formData.append("street", document.getElementById("streetInput").value.trim());
+    formData.append("city", document.getElementById("cityInput").value.trim());
+    formData.append("zipcode", document.getElementById("zipcodeInput").value.trim());
+    formData.append("country", document.getElementById("countryInput").value.trim());
 
+    const password = document.getElementById("passwordInput").value.trim();
+    if (password) {
+        formData.append("password", password);
+    }
+    if (selectedFile) {
+        formData.append("img_file", selectedFile);
+    }
+    return formData;
+}
 //--------------------------------------------------
 async function handleDeleteAccount() {
     const confirmed = confirm("Are you sure you want to delete your account?");
