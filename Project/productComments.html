@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sukkergris - Product Comments</title>
+    <link rel="stylesheet" href="css/main.css">
+    <script src="utils.js"></script>
+</head>
+
+<body>
+
+    <nav id="mainNav">
+        <a href="productList.html" id="allProductsLink">All Products</a>
+        <a href="cart.html">Cart</a>
+        <a href="index.html" class="home-btn">Home</a>
+        <a href="login.html" id="loginLink">Log in</a>
+        <a href="createUser.html" id="registerLink">Register</a>
+        <a href="userSettings.html" id="profileLink" class="profile-nav-link" hidden title="User Settings">
+            <img id="navUserImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%237c3f1d'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="User profile">
+        </a>
+        <button type="button" id="logoutBtn" hidden>Log out</button>
+        <a href="Admin/adminLogin.html">Admin</a>
+    </nav><hr>
+
+    <main>
+        <h1 id="pageHeading">Product Comments & Ratings</h1>
+        <p><a href="productDetail.html">← Back to Product Details</a></p>
+        <p id="averageRatingText" style="font-weight: 600; margin: 1rem 0;"></p>
+        <hr>
+        <div id="commentsContainer" style="margin-top: 1.5rem;"></div>
+    </main>
+
+    <script>
+        const pageHeading = document.getElementById("pageHeading");
+        const averageRatingText = document.getElementById("averageRatingText");
+        const commentsContainer = document.getElementById("commentsContainer");
+
+        const productId = localStorage.getItem("productId");
+        const productName = localStorage.getItem("productName");
+        const commentsUrl = `${apiBaseUrl}/webshop/comments?key=${groupkey}&product_id=${productId}`;
+
+        initCommentsPage();
+
+        //----------------------------------------------------------------
+        async function initCommentsPage() {
+            if (!productId) {
+                commentsContainer.innerHTML = '<p>No product selected. Go to <a href="productList.html">All Products</a>.</p>';
+                return;
+            }
+
+            if (productName) {
+                pageHeading.textContent = `Comments & Ratings — ${productName}`;
+            }
+
+            try {
+                // Åpent GET-kall slik at også utloggede brukere ser kommentarer og stjerner
+                const response = await fetch(commentsUrl);
+                const comments = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(comments.msg || "Could not load comments.");
+                }
+
+                renderComments(comments);
+            } catch (error) {
+                commentsContainer.innerHTML = `<p>${error.message || "Could not load comments."}</p>`;
+                errorHandler(error);
+            }
+        }
+
+        //----------------------------------------------------------------
+        function renderComments(comments) {
+            commentsContainer.innerHTML = "";
+
+            if (!Array.isArray(comments) || comments.length === 0) {
+                averageRatingText.textContent = "Average rating: No ratings yet";
+                commentsContainer.innerHTML = "<p>No comments or ratings for this product yet.</p>";
+                return;
+            }
+
+            const validRatings = comments
+                .map(c => Number(c.rating))
+                .filter(r => !Number.isNaN(r) && r >= 1 && r <= 5);
+
+            if (validRatings.length > 0) {
+                const avg = validRatings.reduce((sum, r) => sum + r, 0) / validRatings.length;
+                const avgStars = "★".repeat(Math.round(avg)) + "☆".repeat(5 - Math.round(avg));
+                averageRatingText.textContent = `Average rating: ${avgStars} (${avg.toFixed(1)} / 5 from ${validRatings.length} rating${validRatings.length === 1 ? "" : "s"})`;
+            } else {
+                averageRatingText.textContent = "";
+            }
+
+            const userToken = sessionStorage.getItem("userToken");
+            const adminToken = sessionStorage.getItem("adminToken");
+            const loggedInUsername = sessionStorage.getItem("loggedInUser");
+            const isAdmin = Boolean(adminToken && adminToken !== "undefined");
+
+            for (const item of comments) {
+                const card = document.createElement("div");
+                card.style.backgroundColor = "#ffffff";
+                card.style.padding = "1.2rem";
+                card.style.marginBottom = "1rem";
+                card.style.borderRadius = "8px";
+                card.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.08)";
+
+                const score = Number(item.rating);
+                const stars = (!Number.isNaN(score) && score >= 1 && score <= 5)
+                    ? "★".repeat(score) + "☆".repeat(5 - score) + ` (${score} / 5)`
+                    : "No rating";
+
+                const author = item.fullname || item.username || `User #${item.userid ?? "?"}`;
+                const dateText = item.created_at || item.date || "";
+                const commentBody = item.comment_text || item.comment || "";
+
+                const header = document.createElement("div");
+                header.style.fontWeight = "600";
+                header.textContent = `${author} • ${stars}`;
+
+                const meta = document.createElement("small");
+                meta.style.color = "#6b4c3b";
+                meta.textContent = dateText;
+
+                const text = document.createElement("p");
+                text.style.marginTop = "0.5rem";
+                text.style.whiteSpace = "pre-line";
+                text.textContent = commentBody;
+
+                card.append(header, meta, text);
+
+                const isOwnComment = loggedInUsername && item.username && loggedInUsername === item.username;
+                if ((userToken && isOwnComment) || isAdmin) {
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.textContent = "Delete";
+                    delBtn.style.marginTop = "0.75rem";
+                    delBtn.style.backgroundColor = "#b33a2b";
+                    delBtn.style.padding = "0.35rem 0.75rem";
+                    delBtn.addEventListener("click", () => handleDeleteComment(item.id));
+                    card.appendChild(delBtn);
+                }
+
+                commentsContainer.appendChild(card);
+            }
+        }
+
+        //----------------------------------------------------------------
+        async function handleDeleteComment(commentId) {
+            if (!confirm("Delete this comment?")) return;
+            const token = sessionStorage.getItem("adminToken") || sessionStorage.getItem("userToken");
+
+            try {
+                const response = await fetch(`${apiBaseUrl}/webshop/comments?key=${groupkey}&comment_id=${commentId}`, {
+                    method: "DELETE",
+                    headers: { "authorization": token }
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.msg || "Could not delete comment.");
+                }
+                initCommentsPage();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+    </script>
+
+</body>
+
+</html>
