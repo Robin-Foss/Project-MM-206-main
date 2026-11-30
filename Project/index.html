@@ -59,8 +59,7 @@
             const permission = await Notification.requestPermission()
             if (permission === "granted") {
                 notificationStatus.textContent = "Varsler er tillatt."
-                notificationsEnabled = true;
-                new Notification("Sukkergris", { body: "Varsler er nå aktivert!" })
+                notificationsEnabled = true;messagesLoaded
             } else if (permission === "denied") {
                 notificationStatus.textContent = "Varsler er blokkert i nettleseren."
             } else {
@@ -181,10 +180,10 @@
         const beenzUrl = `${apiBaseUrl}/users/beenz?key=${groupkey}`;
         const usersListUrl = `${apiBaseUrl}/users?key=${groupkey}`;
 
-        initMessageBoard();
-
         let messagesLoaded = false
         const seenMessageIds = new Set()
+
+        initMessageBoard();
 
         function initMessageBoard() {
             const userToken = sessionStorage.getItem("userToken");
@@ -243,6 +242,7 @@
                 errorHandler(error);
             }
         }
+    //----------------------------------------------------------------
 
         function checkNewMessages(messages, userMap) {
             if (!Array.isArray(messages)) {
@@ -256,6 +256,7 @@
             }
             messagesLoaded = true;
         }
+    //----------------------------------------------------------------
 
         function notifyNewMessage(item) {
             if (!notificationsEnabled) {
