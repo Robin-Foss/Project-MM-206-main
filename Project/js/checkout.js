@@ -3,6 +3,8 @@ const orderTotal = document.getElementById("orderTotal");
 const cart = JSON.parse(localStorage.getItem("cart")) || [];
 let cartTotal = 0;
 const checkoutForm = document.getElementById("checkoutForm");
+const submitButton = checkoutForm.querySelector('button[type="submit"]');
+let products = [];
 
 async function loadShippingMethods() {
     try {
@@ -12,6 +14,7 @@ async function loadShippingMethods() {
             const shippingOption = document.createElement("option");
             shippingOption.value = method.id;
             shippingOption.dataset.price = method.price;
+            shippingOption.dataset.type = method.type;
             shippingOption.textContent = `${method.type} - ${method.price} kr`;
             shippingSelect.appendChild(shippingOption);
         }
@@ -26,7 +29,7 @@ loadShippingMethods();
 
 async function loadCartTotal() {
     try {
-        const products = await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`);
+        products = await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`);
         console.log("Products from API:", products);
         cartTotal = 0;
         for (let i = 0; i < cart.length; i++) {
@@ -73,7 +76,31 @@ checkoutForm.addEventListener("submit", async (event) => {
     }
     const customerData = new FormData(checkoutForm);
     const orderData = Object.fromEntries(customerData.entries());
-    orderData.content = JSON.stringify(cart);
+    
+    let orderItems = [];
+
+    for (const item of cart) {
+        const productDetails = products.find(product => product.id === item.id);
+        if (!productDetails) {
+            orderTotal.textContent = `Product with ID ${item.id} not found in products list.`;
+            return;
+        }
+        const unitPrice = productDetails.price * (1 - productDetails.discount / 100);
+        orderItems.push({
+            chocoName: productDetails.chocoName,
+            id: item.id,
+            quantity: item.quantity,
+            unitPrice: unitPrice
+        });
+    }
+    const selectedShippingOption = shippingSelect.selectedOptions[0]
+    const orderContent= {
+        items: orderItems,
+        shippingType: selectedShippingOption.dataset.type,
+        shippingPrice: Number(selectedShippingOption.dataset.price)
+    }
+
+    orderData.content = JSON.stringify(orderContent);
     const requestConfig = {
         method: "POST",
         headers: {
@@ -85,6 +112,7 @@ checkoutForm.addEventListener("submit", async (event) => {
     if (token) {
         requestConfig.headers.authorization = token;
     }
+    submitButton.disabled = true;
     try {
         const orderConfirmation = await sendRequest(`https://sukkergris.onrender.com/webshop/orders?key=${groupkey}`, requestConfig);
         console.log("Order confirmation:", orderConfirmation);
@@ -93,5 +121,6 @@ checkoutForm.addEventListener("submit", async (event) => {
         window.location.href = "orderConfirmation.html";
     } catch (error) {
         console.error(orderTotal.textContent = error.message);
+        submitButton.disabled = false;
     }
 });
