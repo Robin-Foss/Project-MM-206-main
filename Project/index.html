@@ -4,27 +4,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Sukkergris - Home</title>
     <link rel="stylesheet" href="css/main.css">
     <script src="utils.js"></script>
 </head>
 
 <body>
 
-   <nav id="mainNav">
+    <nav id="mainNav">
         <a href="productList.html" id="allProductsLink">All Products</a>
         <a href="cart.html">Cart</a>
         <a href="index.html" class="home-btn">Home</a>
         <a href="login.html" id="loginLink">Log in</a>
         <a href="createUser.html" id="registerLink">Register</a>
-        <a href="userSettings.html" id="profileLink" hidden>My Profile</a>
+        <a href="userSettings.html" id="profileLink" class="profile-nav-link" hidden title="User Settings">
+            <img id="navUserImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%237c3f1d'><circle cx='12' cy='8' r='4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6'/></svg>" alt="User profile">
+        </a>
         <button type="button" id="logoutBtn" hidden>Log out</button>
         <a href="Admin/adminLogin.html">Admin</a>
     </nav><hr>
+
     <h1>Category list</h1>
     <form id="searchForm">
         <input type="search" id="searchInput" placeholder="Search Products...">
-        <button type="submit">Search</button></form>
+        <button type="submit">Search</button>
+    </form>
     <hr>
     <div id="container"></div>
 
@@ -41,84 +45,108 @@
     </section>
 
     <script>
-
-        let container = document.getElementById('container');
-
+        const container = document.getElementById('container');
         const searchForm = document.getElementById('searchForm');
         const searchInput = document.getElementById('searchInput');
+
         searchForm.addEventListener('submit', function (event) {
             event.preventDefault();
             localStorage.setItem("searchWord", searchInput.value.trim());
             localStorage.removeItem("catId");
             location.href = "productList.html";
-
         });
 
-        //url to categories
-        const url = `https://sukkergris.onrender.com/webshop/categories?key=${groupkey}`;
+        const categoriesUrl = `${apiBaseUrl}/webshop/categories?key=${groupkey}`;
 
         loadData();
 
-        updateAuthLinks();
-
-function updateAuthLinks() {
-    const isLoggedIn = Boolean(sessionStorage.getItem("userToken"));
-    document.getElementById("loginLink").hidden = isLoggedIn;
-    document.getElementById("registerLink").hidden = isLoggedIn;
-    document.getElementById("profileLink").hidden = !isLoggedIn;
-    document.getElementById("logoutBtn").hidden = !isLoggedIn;
-
-    document.getElementById("allProductsLink").addEventListener("click", () => {
-        localStorage.removeItem("catId");
-        localStorage.removeItem("searchWord");
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-        sessionStorage.removeItem("userToken");
-        sessionStorage.removeItem("loggedInUser");
-        updateAuthLinks();
-    });
-}
-
-        //----------------------------------------------------------------
         async function loadData() {
-
             try {
-                const dataFromServer = await sendRequest(url); //using sendRequest in utils.js
-                refresh(dataFromServer)
+                const dataFromServer = await sendRequest(categoriesUrl);
+                refresh(dataFromServer);
             } catch (error) {
-                errorHandler(error); //using errorHandler in utils.js
+                errorHandler(error);
             }
         }
 
-        //----------------------------------------------------------------
-        function refresh(data) {            
+        function setupNavEvents() {
+            document.getElementById("allProductsLink").addEventListener("click", () => {
+                localStorage.removeItem("catId");
+                localStorage.removeItem("searchWord");
+            });
 
+            document.getElementById("logoutBtn").addEventListener("click", () => {
+                sessionStorage.removeItem("userToken");
+                sessionStorage.removeItem("loggedInUser");
+                localStorage.removeItem("userToken");
+                localStorage.removeItem("loggedInUser");
+                window.location.href = "index.html";
+            });
+        }
+
+        async function updateAuthLinks() {
+            const token = sessionStorage.getItem("userToken");
+            const loggedInUsername = sessionStorage.getItem("loggedInUser");
+            const isLoggedIn = Boolean(token && token !== "undefined");
+
+            document.getElementById("loginLink").hidden = isLoggedIn;
+            document.getElementById("registerLink").hidden = isLoggedIn;
+            document.getElementById("profileLink").hidden = !isLoggedIn;
+            document.getElementById("logoutBtn").hidden = !isLoggedIn;
+
+            if (isLoggedIn && loggedInUsername) {
+                try {
+                    const res = await fetch(`${apiBaseUrl}/users?key=${groupkey}`, {
+                        headers: { "authorization": token }
+                    });
+                    if (res.ok) {
+                        const users = await res.json();
+                        const currentUser = Array.isArray(users)
+                            ? users.find(u => u.username === loggedInUsername)
+                            : users;
+                        const imgField = currentUser?.img_file || currentUser?.image || currentUser?.thumb;
+                        if (imgField) {
+                            const imgSrc = imgField.startsWith("http")
+                                ? imgField
+                                : `${apiBaseUrl}/${imgField.replace(/^\/+/, "")}`;
+                            document.getElementById("navUserImg").src = imgSrc;
+                        }
+                    }
+                } catch (err) {
+                    console.log("Could not load user avatar:", err);
+                }
+            }
+        }
+
+        async function loadData() {
+            try {
+                const dataFromServer = await sendRequest(categoriesUrl);
+                refresh(dataFromServer);
+            } catch (error) {
+                errorHandler(error);
+            }
+        }
+
+        function refresh(data) {
             container.innerHTML = "";
 
-            for (let value of data) {
+            for (const value of data) {
                 const div = document.createElement("div");
                 div.innerHTML = `
-                  <h2>${value.id + " " + value.category_name}</h2>
-                  <p>${value.description}</p><hr>               
+                    <h2>${value.id} ${value.category_name}</h2>
+                    <p>${value.description}</p><hr>
                 `;
-                
                 container.appendChild(div);
 
-                div.addEventListener('click', evt => {                   
-                    
-                    localStorage.setItem("catId", value.id); //save the category id in local storage
+                div.addEventListener('click', () => {
+                    localStorage.setItem("catId", value.id);
                     localStorage.removeItem("searchWord");
-                    location.href = "productList.html"; //go to the product list
-                    
+                    location.href = "productList.html";
                 });
             }
         }
 
-        
-       //----------------------------------------------------------------
         // MESSAGE BOARD / Q&A + MEOWMEOWBEENZ USER RATINGS
-        //----------------------------------------------------------------
         const messageForm = document.getElementById("messageForm");
         const titleInput = document.getElementById("titleInput");
         const messageInput = document.getElementById("messageInput");
@@ -163,7 +191,6 @@ function updateAuthLinks() {
                     throw new Error(messages.msg || "Could not load messages.");
                 }
 
-                // Map each user's beenz rating and username by user ID
                 const userMap = {};
                 if (usersRes.ok) {
                     const usersData = await usersRes.json();
@@ -238,7 +265,6 @@ function updateAuthLinks() {
 
                 div.append(heading, meta, content);
 
-                // MeowMeowBeenz 1–5 rating buttons (regular users only, cannot rate yourself)
                 const isOwnPost = loggedInUsername && authorUsername && loggedInUsername === authorUsername;
                 if (isLoggedInUser && authorId !== undefined && !isOwnPost) {
                     const ratingBar = document.createElement("div");
