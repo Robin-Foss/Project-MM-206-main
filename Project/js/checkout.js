@@ -2,6 +2,7 @@ const shippingSelect = document.getElementById("shippingSelect");
 const orderTotal = document.getElementById("orderTotal");
 const cart = JSON.parse(localStorage.getItem("cart")) || [];
 let cartTotal = 0;
+const checkoutForm = document.getElementById("checkoutForm");
 
 async function loadShippingMethods() {
     try {
@@ -61,3 +62,36 @@ function updateOrderTotal() {
     orderTotal.textContent = `Totalt: ${totalWithShipping.toFixed(2)} kr`;
 }
 shippingSelect.addEventListener("change", updateOrderTotal);
+
+//--------------------------------------------------------------
+
+checkoutForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (cart.length === 0) {
+        orderTotal.textContent = "Handlekurven er tom. Vennligst legg til produkter før du går videre til kassen.";
+        return;
+    }
+    const customerData = new FormData(checkoutForm);
+    const orderData = Object.fromEntries(customerData.entries());
+    orderData.content = JSON.stringify(cart);
+    const requestConfig = {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(orderData)
+    };
+    const token = sessionStorage.getItem("userToken");
+    if (token) {
+        requestConfig.headers.authorization = token;
+    }
+    try {
+        const orderConfirmation = await sendRequest(`https://sukkergris.onrender.com/webshop/orders?key=${groupkey}`, requestConfig);
+        console.log("Order confirmation:", orderConfirmation);
+        sessionStorage.setItem("orderConfirmation", JSON.stringify(orderConfirmation.record));
+        localStorage.removeItem("cart");
+        window.location.href = "orderConfirmation.html";
+    } catch (error) {
+        console.error(orderTotal.textContent = error.message);
+    }
+});
