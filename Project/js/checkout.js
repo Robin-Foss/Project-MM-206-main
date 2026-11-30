@@ -38,7 +38,19 @@ async function loadCartTotal() {
         }
         products = await sendRequest(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`, configuration);
         console.log("Products from API:", products);
-        cartTotal = 0;
+        calculateCartTotal();
+       
+        updateOrderTotal();
+    }
+    catch (error) {
+        console.error("Error loading cart total:", error);
+    }
+}
+loadCartTotal();
+//--------------------------------------------------------------
+
+function calculateCartTotal() { 
+    cartTotal = 0;
         for (let i = 0; i < cart.length; i++) {
             const product = cart[i];
             const productDetails = products.find(item => item.id === product.id);
@@ -50,14 +62,8 @@ async function loadCartTotal() {
             const unitPrice = productDetails.price * (1 - productDetails.discount / 100);
             const totalPrice = unitPrice * product.quantity;
             cartTotal += totalPrice;
-        }
-        updateOrderTotal();
-    }
-    catch (error) {
-        console.error("Error loading cart total:", error);
-    }
-}
-loadCartTotal();
+        }}
+
 
 //--------------------------------------------------------------
 
@@ -84,32 +90,16 @@ checkoutForm.addEventListener("submit", async (event) => {
     const customerData = new FormData(checkoutForm);
     const orderData = Object.fromEntries(customerData.entries());
     
-    let orderItems = [];
-
-    for (const item of cart) {
-        const productDetails = products.find(product => product.id === item.id);
-        if (!productDetails) {
-            orderTotal.textContent = `Product with ID ${item.id} not found in products list.`;
-            return;
-        }
-        const unitPrice = productDetails.price * (1 - productDetails.discount / 100);
-        orderItems.push({
-            chocoName: productDetails.chocoName,
-            id: item.id,
-            quantity: item.quantity,
-            unitPrice: unitPrice,
-            stock: productDetails.stock,
-            expectedShipped: productDetails.expected_shipped
-        });
+    const orderItems = buildOrderItems();
+    if (!orderItems) {
+        return;
     }
-    const selectedShippingOption = shippingSelect.selectedOptions[0]
-    const orderContent= {
-        items: orderItems,
-        shippingType: selectedShippingOption.dataset.type,
-        shippingPrice: Number(selectedShippingOption.dataset.price)
-    }
-
+    const orderContent = buildOrderContent(orderItems)
     orderData.content = JSON.stringify(orderContent);
+    await submitOrder(orderData, orderItems);
+});
+//--------------------------------------------------------------
+async function submitOrder(orderData, orderItems) {
     const requestConfig = {
         method: "POST",
         headers: {
@@ -133,7 +123,39 @@ checkoutForm.addEventListener("submit", async (event) => {
         console.error(orderTotal.textContent = error.message);
         submitButton.disabled = false;
     }
-});
+}
+//--------------------------------------------------------------
+function buildOrderContent(orderItems) {
+    const selectedShippingOption = shippingSelect.selectedOptions[0]
+        const orderContent= {
+            items: orderItems,
+            shippingType: selectedShippingOption.dataset.type,
+            shippingPrice: Number(selectedShippingOption.dataset.price)
+        } 
+        return orderContent;
+}
+//--------------------------------------------------------------
+function buildOrderItems() {
+    let orderItems = [];
+
+        for (const item of cart) {
+            const productDetails = products.find(product => product.id === item.id);
+            if (!productDetails) {
+                orderTotal.textContent = `Product with ID ${item.id} not found in products list.`;
+                return;
+            }
+            const unitPrice = productDetails.price * (1 - productDetails.discount / 100);
+            orderItems.push({
+                chocoName: productDetails.chocoName,
+                id: item.id,
+                quantity: item.quantity,
+                unitPrice: unitPrice,
+                stock: productDetails.stock,
+                expectedShipped: productDetails.expected_shipped
+            });
+        }
+        return orderItems;
+}
 
 //--------------------------------------------------------------
 
