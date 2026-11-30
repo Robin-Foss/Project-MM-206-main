@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sukkergris - Product Sales Statistics</title>
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+    <header>
+        <h1>Product Sales & Order Statistics</h1>
+        <button type="button" id="backToMenuBtn">Back to Admin Menu</button>
+    </header>
+
+    <main>
+        <p>Statistics stored in each product's extra information (<code>extra_info</code>).</p>
+
+        <div style="margin: 1rem 0; display: flex; gap: 1rem; align-items: center;">
+            <button type="button" id="syncStatsBtn">Sync & Update Extra Info from Orders</button>
+            <span id="statsStatus"></span>
+        </div>
+
+        <div id="summaryCards" style="display: flex; gap: 1.5rem; margin: 1.5rem 0; flex-wrap: wrap;"></div>
+
+        <table style="width: 100%; border-collapse: collapse; background: #fff;">
+            <thead>
+                <tr style="text-align: left; border-bottom: 2px solid #ccc;">
+                    <th style="padding: 0.75rem;">ID</th>
+                    <th style="padding: 0.75rem;">Product Name</th>
+                    <th style="padding: 0.75rem;">Category</th>
+                    <th style="padding: 0.75rem;">Number of Orders</th>
+                    <th style="padding: 0.75rem;">Units Sold</th>
+                    <th style="padding: 0.75rem;">Total Sales Sum</th>
+                </tr>
+            </thead>
+            <tbody id="statsTableBody"></tbody>
+        </table>
+    </main>
+
+    <script src="../utils.js"></script>
+    <script>
+        const backToMenuBtn = document.getElementById("backToMenuBtn");
+        const syncStatsBtn = document.getElementById("syncStatsBtn");
+        const statsStatus = document.getElementById("statsStatus");
+        const summaryCards = document.getElementById("summaryCards");
+        const statsTableBody = document.getElementById("statsTableBody");
+
+        const adminToken = sessionStorage.getItem("adminToken");
+        if (!adminToken || adminToken === "undefined") {
+            window.location.href = "adminLogin.html";
+        }
+
+        backToMenuBtn.addEventListener("click", () => {
+            window.location.href = "adminLogin.html";
+        });
+
+        syncStatsBtn.addEventListener("click", syncExtraInfoFromOrders);
+
+        loadProductStatistics();
+
+        //----------------------------------------------------------------
+        function getAuthHeaders() {
+            return {
+                "authorization": sessionStorage.getItem("adminToken")
+            };
+        }
+
+        //----------------------------------------------------------------
+        function parseExtraInfo(product) {
+            try {
+                const raw = product.extra_info || product.extra || product.info;
+                if (!raw) return { orderCount: 0, unitsSold: 0, totalSalesSum: 0 };
+                const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+                return {
+                    orderCount: Number(parsed.orderCount) || 0,
+                    unitsSold: Number(parsed.unitsSold) || 0,
+                    totalSalesSum: Number(parsed.totalSalesSum) || 0
+                };
+            } catch (_) {
+                return { orderCount: 0, unitsSold: 0, totalSalesSum: 0 };
+            }
+        }
+
+        //----------------------------------------------------------------
+        async function loadProductStatistics() {
+            try {
+                const products = await sendRequest(`${apiBaseUrl}/webshop/chocolates?key=${groupkey}`);
+                renderStatistics(products);
+            } catch (error) {
+                statsStatus.style.color = "#b33a2b";
+                statsStatus.textContent = "Could not load product statistics.";
+                errorHandler(error);
+            }
+        }
+
+        //----------------------------------------------------------------
+        function renderStatistics(products) {
+            statsTableBody.innerHTML = "";
+            let totalRevenue = 0;
+            let totalOrderEntries = 0;
+
+            const enriched = products.map(p => {
+                const stats = parseExtraInfo(p);
+                totalRevenue += stats.totalSalesSum;
+                totalOrderEntries += stats.orderCount;
+                return { ...p, ...stats };
+            }).sort((a, b) => b.totalSalesSum - a.totalSalesSum);
+
+            summaryCards.innerHTML = `
+                <div style="background:#fff; padding:1rem 1.5rem; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+                    <small>Total Product Revenue</small>
+                    <h2>${totalRevenue.toFixed(2)} kr</h2>
+                </div>
+                <div style="background:#fff; padding:1rem 1.5rem; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+                    <small>Total Product Order Entries</small>
+                    <h2>${totalOrderEntries}</h2>
+                </div>
+            `;
+
+            for (const item of enriched) {
+                const tr = document.createElement("tr");
+                tr.style.borderBottom = "1px solid #eee";
+                tr.innerHTML = `
+                    <td style="padding: 0.75rem;">${item.id}</td>
+                    <td style="padding: 0.75rem;"><strong>${item.chocoName || item.name}</strong></td>
+                    <td style="padding: 0.75rem;">${item.category_name || "-"}</td>
+                    <td style="padding: 0.75rem;">${item.orderCount}</td>
+                    <td style="padding: 0.75rem;">${item.unitsSold}</td>
+                    <td style="padding: 0.75rem;"><strong>${item.totalSalesSum.toFixed(2)} kr</strong></td>
+                `;
+                statsTableBody.appendChild(tr);
+            }
+        }
+
+        //----------------------------------------------------------------
+        async function syncExtraInfoFromOrders() {
+            statsStatus.textContent = "Syncing orders into product extra_info...";
+            statsStatus.style.color = "inherit";
+
+            try {
+                const [products, ordersRes] = await Promise.all([
+                    sendRequest(`${apiBaseUrl}/webshop/chocolates?key=${groupkey}`),
+                    fetch(`${apiBaseUrl}/webshop/orders?key=${groupkey}`, {
+                        headers: getAuthHeaders()
+                    })
+                ]);
+
+                const orders = await ordersRes.json();
+                if (!ordersRes.ok || !Array.isArray(orders)) {
+                    throw new Error(orders.msg || "Could not fetch orders.");
+                }
+
+                const agg = {};
+                for (const p of products) {
+                    agg[p.id] = { orderCount: 0, unitsSold: 0, totalSalesSum: 0 };
+                }
+
+                for (const order of orders) {
+                    let parsedContent = order.content;
+                    if (typeof parsedContent === "string") {
+                        try { parsedContent = JSON.parse(parsedContent); } catch (_) { parsedContent = {}; }
+                    }
+
+                    const lines = parsedContent?.items || order.order_lines || order.items || [];
+                    if (!Array.isArray(lines)) continue;
+
+                    for (const line of lines) {
+                        const pid = line.id ?? line.product_id ?? line.chocolate_id;
+                        const prod = products.find(p => Number(p.id) === Number(pid));
+                        if (!prod || !agg[prod.id]) continue;
+
+                        const qty = Number(line.quantity ?? line.qty ?? 1);
+                        const unitPrice = line.unitPrice !== undefined
+                            ? Number(line.unitPrice)
+                            : Number(prod.price) * (1 - (Number(prod.discount) || 0) / 100);
+
+                        agg[prod.id].orderCount += 1;
+                        agg[prod.id].unitsSold += qty;
+                        agg[prod.id].totalSalesSum = Math.round((agg[prod.id].totalSalesSum + unitPrice * qty) * 100) / 100;
+                    }
+                }
+
+                for (const p of products) {
+                    await fetch(`${apiBaseUrl}/webshop/chocolates?key=${groupkey}`, {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            ...getAuthHeaders()
+                        },
+                        body: JSON.stringify({
+                            id: p.id,
+                            extra_info: JSON.stringify(agg[p.id])
+                        })
+                    });
+                }
+
+                statsStatus.style.color = "#2e6f40";
+                statsStatus.textContent = "Product extra_info updated from orders!";
+                loadProductStatistics();
+            } catch (error) {
+                statsStatus.style.color = "#b33a2b";
+                statsStatus.textContent = error.message;
+                errorHandler(error);
+            }
+        }
+    </script>
+</body>
+</html>

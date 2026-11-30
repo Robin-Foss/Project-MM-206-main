@@ -116,6 +116,7 @@ checkoutForm.addEventListener("submit", async (event) => {
     try {
         const orderConfirmation = await sendRequest(`https://sukkergris.onrender.com/webshop/orders?key=${groupkey}`, requestConfig);
         console.log("Order confirmation:", orderConfirmation);
+        await updateProductSalesExtraInfo(orderItems, token);
         sessionStorage.setItem("orderConfirmation", JSON.stringify(orderConfirmation.record));
         localStorage.removeItem("cart");
         window.location.href = "orderConfirmation.html";
@@ -124,3 +125,47 @@ checkoutForm.addEventListener("submit", async (event) => {
         submitButton.disabled = false;
     }
 });
+
+//--------------------------------------------------------------
+
+async function updateProductSalesExtraInfo(orderedItems, token) {
+    try {
+        for (const item of orderedItems) {
+            const product = products.find(p => Number(p.id) === Number(item.id));
+            if (!product) continue;
+
+            let extra = {};
+            try {
+                const rawExtra = product.extra_info || product.extra || product.info;
+                if (rawExtra) {
+                    extra = typeof rawExtra === "string" ? JSON.parse(rawExtra) : rawExtra;
+                }
+            } catch (_) {
+                extra = {};
+            }
+
+            const qty = Number(item.quantity) || 1;
+            const lineTotal = Number(item.unitPrice) * qty;
+
+            extra.orderCount = (Number(extra.orderCount) || 0) + 1;
+            extra.unitsSold = (Number(extra.unitsSold) || 0) + qty;
+            extra.totalSalesSum = Math.round(((Number(extra.totalSalesSum) || 0) + lineTotal) * 100) / 100;
+
+            const headers = { "Content-Type": "application/json" };
+            if (token && token !== "undefined") {
+                headers.authorization = token;
+            }
+
+            await fetch(`https://sukkergris.onrender.com/webshop/chocolates?key=${groupkey}`, {
+                method: "PUT",
+                headers,
+                body: JSON.stringify({
+                    id: product.id,
+                    extra_info: JSON.stringify(extra)
+                })
+            });
+        }
+    } catch (err) {
+        console.log("Could not update product extra_info stats:", err);
+    }
+}
